@@ -4,62 +4,141 @@ import './App.css';
 
 function App() {
   const [activeView, setActiveView] = useState('home');
-  const [darkMode, setDarkMode] = useState(false);
+  const [darkMode, setDarkMode] = useState(true); // Default to dark mode
+  
+  // State for CSV data
+  const [graph1Data, setGraph1Data] = useState(null);
+  const [graph2Data, setGraph2Data] = useState(null);
+  const [csvError, setCsvError] = useState('');
 
-  // 3D Chart 1: Sales Performance (Revenue, Profit, Month)
-  const generate3DScatterData = () => {
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
-    const x = months;
-    const y = [4000, 3000, 2000, 2780, 1890, 2390]; // Revenue
-    const z = [2400, 1398, 9800, 3908, 4800, 3800]; // Profit
-    return { x, y, z };
+  // Default sample data
+  const defaultGraph1Data = {
+    line1: { x: [1, 2, 3, 4, 5], y: [2, 3, 4, 5, 6], z: [3, 4, 5, 6, 7] },
+    line2: { x: [1, 2, 3, 4, 5], y: [1, 2, 3, 4, 5], z: [4, 5, 6, 7, 8] },
+    line3: { x: [1, 2, 3, 4, 5], y: [3, 4, 5, 6, 7], z: [2, 3, 4, 5, 6] }
   };
 
-  // 3D Chart 2: Traffic Analytics (Day, Time, Visitors)
-  const generate3DSurfaceData = () => {
-    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const time = ['Morning', 'Afternoon', 'Evening'];
-    const visitors = [
-      [400, 500, 450],
-      [300, 350, 320],
-      [200, 280, 250],
-      [278, 320, 290],
-      [189, 250, 220],
-      [239, 300, 280],
-      [349, 420, 380]
-    ];
-    return { days, time, visitors };
+  const defaultGraph2Data = {
+    line1: { x: [1, 2, 3, 4, 5], y: [4, 5, 6, 7, 8], z: [5, 6, 7, 8, 9] },
+    line2: { x: [1, 2, 3, 4, 5], y: [2, 3, 4, 5, 6], z: [6, 7, 8, 9, 10] },
+    line3: { x: [1, 2, 3, 4, 5], y: [5, 6, 7, 8, 9], z: [4, 5, 6, 7, 8] }
   };
 
-  // 3D Chart 3: Device Performance (Device, Metric, Value)
-  const generate3DBarData = () => {
-    const categories = ['Desktop', 'Mobile', 'Tablet'];
-    const metrics = ['Users', 'Sessions', 'Revenue'];
-    const values = [
-      [400, 350, 300],
-      [300, 280, 250],
-      [200, 180, 160]
-    ];
-    return { categories, metrics, values };
+  const handleCSVUpload = (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const text = e.target.result;
+      try {
+        const { graph1, graph2 } = parseCSV(text);
+        
+        if (graph1 && graph2) {
+          setGraph1Data(graph1);
+          setGraph2Data(graph2);
+          setCsvError('');
+        } else {
+          setCsvError('Error parsing CSV data');
+        }
+      } catch (error) {
+        setCsvError('Error parsing CSV: ' + error.message);
+      }
+    };
+    reader.readAsText(file);
   };
 
-  // 3D Chart 4: Quarterly Performance (Quarter, Metric, Growth)
-  const generate3DLineData = () => {
-    const quarters = ['Q1', 'Q2', 'Q3', 'Q4'];
-    const metrics = ['Revenue', 'Expenses', 'Growth'];
-    const data = [
-      [4500, 2800, 1.2],
-      [5200, 3100, 1.4],
-      [4800, 3000, 1.3],
-      [6000, 3500, 1.5]
-    ];
-    return { quarters, metrics, data };
+  const parseCSV = (csvText) => {
+    const lines = csvText.trim().split('\n');
+    
+    // Initialize data structures
+    const graph1Data = {
+      line1: { x: [], y: [], z: [] },
+      line2: { x: [], y: [], z: [] },
+      line3: { x: [], y: [], z: [] }
+    };
+
+    const graph2Data = {
+      line1: { x: [], y: [], z: [] },
+      line2: { x: [], y: [], z: [] },
+      line3: { x: [], y: [], z: [] }
+    };
+
+    // Parse data rows
+    for (let i = 0; i < lines.length; i++) {
+      const values = lines[i].split(',').map(v => parseFloat(v.trim()));
+      
+      if (values.length >= 12) {
+        // Graph 1: columns 0-5 for 3 lines (each line needs x, y, z)
+        // Line 1: columns 0, 1, 2
+        graph1Data.line1.x.push(values[0]);
+        graph1Data.line1.y.push(values[3]);
+        graph1Data.line1.z.push(values[6]);
+        
+        // Line 2: columns 3, 4, 5
+        graph1Data.line2.x.push(values[1]);
+        graph1Data.line2.y.push(values[4]);
+        graph1Data.line2.z.push(values[7]);
+        
+        // Line 3: we'll create synthetic data for now or use additional columns
+        // If we have exactly 12 columns, we'll use them for 4 lines of 3 coords each
+        // Let's assume columns 6-8 for line 3 of graph 1
+        graph1Data.line3.x.push(values[2]);
+        graph1Data.line3.y.push(values[5]);
+        graph1Data.line3.z.push(values[8]);
+
+        graph2Data.line1.x.push(values[0]);
+        graph2Data.line1.y.push(values[3]);
+        graph2Data.line1.z.push(values[9]);
+        graph2Data.line2.x.push(values[1]);
+        graph2Data.line2.y.push(values[4]);
+        graph2Data.line2.z.push(values[10]);
+        graph2Data.line3.x.push(values[2]);
+        graph2Data.line3.y.push(values[5]);
+        graph2Data.line3.z.push(values[11]);
+      }
+    }
+
+    // Fill in remaining lines with synthetic data if needed
+    if (graph2Data.line1.x.length === 0) {
+      // Create synthetic data for graph 2
+      const length = graph1Data.line1.x.length;
+      for (let i = 0; i < length; i++) {
+        graph2Data.line1.x.push(i + 1);
+        graph2Data.line1.y.push(i + 2);
+        graph2Data.line1.z.push(i + 3);
+        graph2Data.line2.x.push(i + 1);
+        graph2Data.line2.y.push(i + 3);
+        graph2Data.line2.z.push(i + 4);
+        graph2Data.line3.x.push(i + 1);
+        graph2Data.line3.y.push(i + 4);
+        graph2Data.line3.z.push(i + 2);
+      }
+    }
+
+    return { graph1: graph1Data, graph2: graph2Data };
   };
 
-  const scatterData = generate3DScatterData();
-  const surfaceData = generate3DSurfaceData();
-  const barData = generate3DBarData();
-  const lineData = generate3DLineData();
+  const downloadSampleCSV = () => {
+    const sampleCSV = `1,2,3,1,1,4,1,3,2,1,4,5
+2,3,4,2,2,5,2,4,3,2,5,6
+3,4,5,3,3,6,3,5,4,3,6,7
+4,5,6,4,4,7,4,6,5,4,7,8
+5,6,7,5,5,8,5,7,6,5,8,9`;
+
+    const blob = new Blob([sampleCSV], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'sample_data.csv';
+    a.click();
+    window.URL.revokeObjectURL(url);
+  };
+
+  const currentGraph1Data = graph1Data || defaultGraph1Data;
+  const currentGraph2Data = graph2Data || defaultGraph2Data;
+  const currentGraph3Data = graph1Data || defaultGraph1Data;
+  const currentGraph4Data = graph2Data || defaultGraph2Data;
 
   const commonLayout = {
     paper_bgcolor: 'transparent',
@@ -69,7 +148,7 @@ function App() {
       color: darkMode ? '#fafafa' : '#0a0a0a',
       size: 11
     },
-    margin: { l: 0, r: 0, t: 20, b: 0 }
+    margin: { l: 0, r: 0, t: 30, b: 0 }
   };
 
   return (
@@ -101,42 +180,76 @@ function App() {
           <div className="dashboard">
             <header className="dashboard-header">
               <h1>3D Analytics Dashboard</h1>
-              <p>Welcome back! Here's your data overview in 3D.</p>
+              <p>Upload CSV file with 12 columns of data</p>
             </header>
+
+            <div className="csv-upload-section">
+              <div className="csv-upload-card">
+                <h3>📊 Upload CSV File</h3>
+                <p className="csv-info">
+                  Format: CSV with 12 columns. First 9 columns for Graph 1 (3 lines × 3 coords), last 3 columns for Graph 2 line 1.
+                </p>
+                <input
+                  type="file"
+                  accept=".csv"
+                  onChange={handleCSVUpload}
+                  className="csv-input"
+                />
+                <button onClick={downloadSampleCSV} className="btn-sample">
+                  Download Sample CSV
+                </button>
+              </div>
+            </div>
+
+            {csvError && <div className="error-message">{csvError}</div>}
 
             <div className="charts-grid">
               <div className="chart-card">
-                <h3>Sales Performance (3D Scatter)</h3>
+                <h3>Graph 1 - 3D Line Chart</h3>
                 <Plot
                   data={[
                     {
-                      x: scatterData.x,
-                      y: scatterData.y,
-                      z: scatterData.z,
-                      mode: 'markers',
+                      x: currentGraph1Data.line1.x,
+                      y: currentGraph1Data.line1.y,
+                      z: currentGraph1Data.line1.z,
                       type: 'scatter3d',
-                      marker: {
-                        size: 8,
-                        color: scatterData.z,
-                        colorscale: 'Viridis',
-                        line: {
-                          color: darkMode ? '#ffffff' : '#000000',
-                          width: 2
-                        }
-                      },
-                      name: 'Sales Data'
+                      mode: 'lines+markers',
+                      marker: { size: 6, color: '#ef4444' },
+                      line: { color: '#ef4444', width: 4 },
+                      name: 'Line 1'
+                    },
+                    {
+                      x: currentGraph1Data.line2.x,
+                      y: currentGraph1Data.line2.y,
+                      z: currentGraph1Data.line2.z,
+                      type: 'scatter3d',
+                      mode: 'lines+markers',
+                      marker: { size: 6, color: '#10b981' },
+                      line: { color: '#10b981', width: 4 },
+                      name: 'Line 2'
+                    },
+                    {
+                      x: currentGraph1Data.line3.x,
+                      y: currentGraph1Data.line3.y,
+                      z: currentGraph1Data.line3.z,
+                      type: 'scatter3d',
+                      mode: 'lines+markers',
+                      marker: { size: 6, color: '#3b82f6' },
+                      line: { color: '#3b82f6', width: 4 },
+                      name: 'Line 3'
                     }
                   ]}
                   layout={{
                     ...commonLayout,
                     scene: {
-                      xaxis: { title: 'Month' },
-                      yaxis: { title: 'Revenue' },
-                      zaxis: { title: 'Profit' },
+                      xaxis: { title: 'X Axis' },
+                      yaxis: { title: 'Y Axis' },
+                      zaxis: { title: 'Z Axis' },
                       bgcolor: 'transparent',
                       camera: { eye: { x: 1.5, y: 1.5, z: 1.5 } }
                     },
-                    height: 350
+                    height: 400,
+                    showlegend: true
                   }}
                   config={{ displayModeBar: false }}
                   style={{ width: '100%', height: '100%' }}
@@ -144,106 +257,154 @@ function App() {
               </div>
 
               <div className="chart-card">
-                <h3>Traffic Analytics (3D Surface)</h3>
+                <h3>Graph 2 - 3D Line Chart</h3>
                 <Plot
                   data={[
                     {
-                      z: surfaceData.visitors,
-                      x: surfaceData.days,
-                      y: surfaceData.time,
-                      type: 'surface',
-                      colorscale: 'Hot',
-                      showscale: true,
-                      name: 'Visitors'
-                    }
-                  ]}
-                  layout={{
-                    ...commonLayout,
-                    scene: {
-                      xaxis: { title: 'Day' },
-                      yaxis: { title: 'Time' },
-                      zaxis: { title: 'Visitors' },
-                      bgcolor: 'transparent',
-                      camera: { eye: { x: 1.8, y: 1.8, z: 1.2 } }
-                    },
-                    height: 350
-                  }}
-                  config={{ displayModeBar: false }}
-                  style={{ width: '100%', height: '100%' }}
-                />
-              </div>
-
-              <div className="chart-card">
-                <h3>Device Performance (3D Bar)</h3>
-                <Plot
-                  data={[
-                    {
-                      x: barData.categories,
-                      y: barData.metrics,
-                      z: barData.values,
-                      type: 'bar',
-                      mode: 'markers',
-                      marker: {
-                        color: barData.values,
-                        colorscale: 'Plasma',
-                        size: 20,
-                        showscale: true
-                      },
-                      name: 'Performance'
-                    }
-                  ]}
-                  layout={{
-                    ...commonLayout,
-                    scene: {
-                      xaxis: { title: 'Device' },
-                      yaxis: { title: 'Metric' },
-                      zaxis: { title: 'Value' },
-                      bgcolor: 'transparent',
-                      camera: { eye: { x: 1.5, y: 1.5, z: 1.2 } }
-                    },
-                    height: 350
-                  }}
-                  config={{ displayModeBar: false }}
-                  style={{ width: '100%', height: '100%' }}
-                />
-              </div>
-
-              <div className="chart-card">
-                <h3>Quarterly Performance (3D Line)</h3>
-                <Plot
-                  data={[
-                    {
-                      x: lineData.quarters,
-                      y: lineData.metrics,
-                      z: lineData.data,
+                      x: currentGraph2Data.line1.x,
+                      y: currentGraph2Data.line1.y,
+                      z: currentGraph2Data.line1.z,
                       type: 'scatter3d',
                       mode: 'lines+markers',
-                      marker: {
-                        size: 8,
-                        color: lineData.data.flat(),
-                        colorscale: 'Blues',
-                        line: {
-                          color: darkMode ? '#ffffff' : '#000000',
-                          width: 2
-                        }
-                      },
-                      line: {
-                        color: darkMode ? '#60a5fa' : '#2563eb',
-                        width: 4
-                      },
-                      name: 'Performance'
+                      marker: { size: 6, color: '#f59e0b' },
+                      line: { color: '#f59e0b', width: 4 },
+                      name: 'Line 1'
+                    },
+                    {
+                      x: currentGraph2Data.line2.x,
+                      y: currentGraph2Data.line2.y,
+                      z: currentGraph2Data.line2.z,
+                      type: 'scatter3d',
+                      mode: 'lines+markers',
+                      marker: { size: 6, color: '#8b5cf6' },
+                      line: { color: '#8b5cf6', width: 4 },
+                      name: 'Line 2'
+                    },
+                    {
+                      x: currentGraph2Data.line3.x,
+                      y: currentGraph2Data.line3.y,
+                      z: currentGraph2Data.line3.z,
+                      type: 'scatter3d',
+                      mode: 'lines+markers',
+                      marker: { size: 6, color: '#ec4899' },
+                      line: { color: '#ec4899', width: 4 },
+                      name: 'Line 3'
                     }
                   ]}
                   layout={{
                     ...commonLayout,
                     scene: {
-                      xaxis: { title: 'Quarter' },
-                      yaxis: { title: 'Metric' },
-                      zaxis: { title: 'Growth Rate' },
+                      xaxis: { title: 'X Axis' },
+                      yaxis: { title: 'Y Axis' },
+                      zaxis: { title: 'Z Axis' },
                       bgcolor: 'transparent',
-                      camera: { eye: { x: 1.6, y: 1.6, z: 1.4 } }
+                      camera: { eye: { x: 1.5, y: 1.5, z: 1.5 } }
                     },
-                    height: 350
+                    height: 400,
+                    showlegend: true
+                  }}
+                  config={{ displayModeBar: false }}
+                  style={{ width: '100%', height: '100%' }}
+                />
+              </div>
+
+              <div className="chart-card">
+                <h3>Graph 3 - 3D Plane Chart</h3>
+                <Plot
+                  data={[
+                    {
+                      type: 'surface',
+                      x: currentGraph3Data.line1.x,
+                      y: currentGraph3Data.line1.y,
+                      z: currentGraph3Data.line1.z.map((zVal, i) =>
+                        currentGraph3Data.line2.z.map((_, j) =>
+                          (zVal + currentGraph3Data.line2.z[i] + currentGraph3Data.line3.z[i]) / 3
+                        )
+                      ),
+                      colorscale: 'Viridis',
+                      showscale: false,
+                      opacity: 0.7,
+                      name: 'Plane'
+                    }
+                  ]}
+                  layout={{
+                    ...commonLayout,
+                    scene: {
+                      xaxis: { title: 'X Axis' },
+                      yaxis: { title: 'Y Axis' },
+                      zaxis: { title: 'Z Axis' },
+                      bgcolor: 'transparent',
+                      camera: { eye: { x: 1.5, y: 1.5, z: 1.5 } }
+                    },
+                    height: 400
+                  }}
+                  config={{ displayModeBar: false }}
+                  style={{ width: '100%', height: '100%' }}
+                />
+              </div>
+
+              <div className="chart-card">
+                <h3>Graph 4 - 3D Plane Chart</h3>
+                <Plot
+                  data={[
+                    {
+                      type: 'surface',
+                      x: currentGraph4Data.line1.x,
+                      y: currentGraph4Data.line1.y,
+                      z: currentGraph4Data.line1.z.map((zVal, i) =>
+                        currentGraph4Data.line2.z.map((_, j) =>
+                          (zVal + currentGraph4Data.line2.z[i] + currentGraph4Data.line3.z[i]) / 3
+                        )
+                      ),
+                      colorscale: 'Cividis',
+                      showscale: false,
+                      opacity: 0.7,
+                      name: 'Plane'
+                    }
+                  ]}
+                  layout={{
+                    ...commonLayout,
+                    scene: {
+                      xaxis: { title: 'X Axis' },
+                      yaxis: { title: 'Y Axis' },
+                      zaxis: { title: 'Z Axis' },
+                      bgcolor: 'transparent',
+                      camera: { eye: { x: 1.5, y: 1.5, z: 1.5 } }
+                    },
+                    height: 400
+                  }}
+                  config={{ displayModeBar: false }}
+                  style={{ width: '100%', height: '100%' }}
+                />
+              </div>
+
+              <div className="chart-card">
+                <h3>Graph 5 - Sine Plane</h3>
+                <Plot
+                  data={[
+                    {
+                      type: 'surface',
+                      x: Array.from({ length: 50 }, (_, i) => i / 10), // X values from 0 to 5
+                      y: Array.from({ length: 50 }, (_, i) => i / 10), // Y values from 0 to 5
+                      z: Array.from({ length: 50 }, (_, i) =>
+                        Array.from({ length: 50 }, (_, j) => Math.sin(i / 10) * Math.cos(j / 10))
+                      ), // Z values as sine plane
+                      colorscale: 'Blues',
+                      showscale: false,
+                      opacity: 0.8,
+                      name: 'Sine Plane'
+                    }
+                  ]}
+                  layout={{
+                    ...commonLayout,
+                    scene: {
+                      xaxis: { title: 'X Axis' },
+                      yaxis: { title: 'Y Axis' },
+                      zaxis: { title: 'Z Axis' },
+                      bgcolor: 'transparent',
+                      camera: { eye: { x: 1.5, y: 1.5, z: 1.5 } }
+                    },
+                    height: 400
                   }}
                   config={{ displayModeBar: false }}
                   style={{ width: '100%', height: '100%' }}

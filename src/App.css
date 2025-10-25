@@ -172,10 +172,108 @@ body {
   font-family: 'Inter', sans-serif;
 }
 
+/* CSV Upload Section */
+.csv-upload-section {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 2rem;
+}
+
+.csv-upload-card {
+  background: var(--bg-card);
+  border-radius: 12px;
+  padding: 2rem;
+  box-shadow: 0 2px 8px var(--shadow);
+  border: 1px solid var(--border-color);
+  transition: all 0.3s ease;
+  max-width: 800px;
+  width: 100%;
+}
+
+.csv-upload-card:hover {
+  box-shadow: 0 4px 16px var(--shadow-hover);
+}
+
+.csv-upload-card h3 {
+  color: var(--text-primary);
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  font-family: 'Inter', sans-serif;
+}
+
+.csv-info {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  margin-bottom: 1rem;
+  font-family: 'Inter', sans-serif;
+  line-height: 1.5;
+}
+
+.csv-input {
+  width: 100%;
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+  border: 2px dashed var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.csv-input:hover {
+  border-color: var(--accent-color);
+  background: var(--bg-secondary);
+}
+
+.csv-input:focus {
+  outline: none;
+  border-color: var(--accent-color);
+}
+
+.btn-sample {
+  width: 100%;
+  padding: 0.75rem 1.5rem;
+  background: var(--accent-color);
+  color: var(--sidebar-text);
+  border: none;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: 'Inter', sans-serif;
+}
+
+.btn-sample:hover {
+  background: var(--accent-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.error-message {
+  background: #fee2e2;
+  color: #991b1b;
+  padding: 1rem;
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
+  font-family: 'Inter', sans-serif;
+  font-weight: 500;
+  border: 1px solid #fecaca;
+}
+
+.App.dark-mode .error-message {
+  background: #7f1d1d;
+  color: #fecaca;
+  border-color: #991b1b;
+}
+
 /* Charts Grid */
 .charts-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(550px, 1fr));
+  grid-template-columns: 1fr;
   gap: 2rem;
 }
 
@@ -204,7 +302,7 @@ body {
 }
 
 .chart-card .js-plotly-plot {
-  min-height: 300px;
+  min-height: 400px;
 }
 
 .chart-card .plotly {
