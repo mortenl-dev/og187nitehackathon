@@ -1,39 +1,35 @@
 import React, { useState } from 'react';
 import Plot from 'react-plotly.js';
+import Delaunator from 'delaunator';
 import './App.css';
 
 function App() {
   const [activeView, setActiveView] = useState('home');
-  const [darkMode, setDarkMode] = useState(true); // Default to dark mode
-  
-  // State for CSV data
+  const [darkMode, setDarkMode] = useState(true);
   const [graph1Data, setGraph1Data] = useState(null);
   const [graph2Data, setGraph2Data] = useState(null);
   const [csvError, setCsvError] = useState('');
 
-  // Default sample data
   const defaultGraph1Data = {
     line1: { x: [1, 2, 3, 4, 5], y: [2, 3, 4, 5, 6], z: [3, 4, 5, 6, 7] },
     line2: { x: [1, 2, 3, 4, 5], y: [1, 2, 3, 4, 5], z: [4, 5, 6, 7, 8] },
     line3: { x: [1, 2, 3, 4, 5], y: [3, 4, 5, 6, 7], z: [2, 3, 4, 5, 6] }
   };
-
   const defaultGraph2Data = {
     line1: { x: [1, 2, 3, 4, 5], y: [4, 5, 6, 7, 8], z: [5, 6, 7, 8, 9] },
     line2: { x: [1, 2, 3, 4, 5], y: [2, 3, 4, 5, 6], z: [6, 7, 8, 9, 10] },
     line3: { x: [1, 2, 3, 4, 5], y: [5, 6, 7, 8, 9], z: [4, 5, 6, 7, 8] }
   };
 
+  // CSV Upload
   const handleCSVUpload = (event) => {
     const file = event.target.files[0];
     if (!file) return;
-
     const reader = new FileReader();
     reader.onload = (e) => {
       const text = e.target.result;
       try {
         const { graph1, graph2 } = parseCSV(text);
-        
         if (graph1 && graph2) {
           setGraph1Data(graph1);
           setGraph2Data(graph2);
@@ -48,41 +44,21 @@ function App() {
     reader.readAsText(file);
   };
 
+  // CSV Parser
   const parseCSV = (csvText) => {
     const lines = csvText.trim().split('\n');
-    
-    // Initialize data structures
-    const graph1Data = {
-      line1: { x: [], y: [], z: [] },
-      line2: { x: [], y: [], z: [] },
-      line3: { x: [], y: [], z: [] }
-    };
+    const graph1Data = { line1: { x: [], y: [], z: [] }, line2: { x: [], y: [], z: [] }, line3: { x: [], y: [], z: [] } };
+    const graph2Data = { line1: { x: [], y: [], z: [] }, line2: { x: [], y: [], z: [] }, line3: { x: [], y: [], z: [] } };
 
-    const graph2Data = {
-      line1: { x: [], y: [], z: [] },
-      line2: { x: [], y: [], z: [] },
-      line3: { x: [], y: [], z: [] }
-    };
-
-    // Parse data rows
     for (let i = 0; i < lines.length; i++) {
       const values = lines[i].split(',').map(v => parseFloat(v.trim()));
-      
       if (values.length >= 12) {
-        // Graph 1: columns 0-5 for 3 lines (each line needs x, y, z)
-        // Line 1: columns 0, 1, 2
         graph1Data.line1.x.push(values[0]);
         graph1Data.line1.y.push(values[3]);
         graph1Data.line1.z.push(values[6]);
-        
-        // Line 2: columns 3, 4, 5
         graph1Data.line2.x.push(values[1]);
         graph1Data.line2.y.push(values[4]);
         graph1Data.line2.z.push(values[7]);
-        
-        // Line 3: we'll create synthetic data for now or use additional columns
-        // If we have exactly 12 columns, we'll use them for 4 lines of 3 coords each
-        // Let's assume columns 6-8 for line 3 of graph 1
         graph1Data.line3.x.push(values[2]);
         graph1Data.line3.y.push(values[5]);
         graph1Data.line3.z.push(values[8]);
@@ -98,24 +74,6 @@ function App() {
         graph2Data.line3.z.push(values[11]);
       }
     }
-
-    // Fill in remaining lines with synthetic data if needed
-    if (graph2Data.line1.x.length === 0) {
-      // Create synthetic data for graph 2
-      const length = graph1Data.line1.x.length;
-      for (let i = 0; i < length; i++) {
-        graph2Data.line1.x.push(i + 1);
-        graph2Data.line1.y.push(i + 2);
-        graph2Data.line1.z.push(i + 3);
-        graph2Data.line2.x.push(i + 1);
-        graph2Data.line2.y.push(i + 3);
-        graph2Data.line2.z.push(i + 4);
-        graph2Data.line3.x.push(i + 1);
-        graph2Data.line3.y.push(i + 4);
-        graph2Data.line3.z.push(i + 2);
-      }
-    }
-
     return { graph1: graph1Data, graph2: graph2Data };
   };
 
@@ -125,7 +83,6 @@ function App() {
 3,4,5,3,3,6,3,5,4,3,6,7
 4,5,6,4,4,7,4,6,5,4,7,8
 5,6,7,5,5,8,5,7,6,5,8,9`;
-
     const blob = new Blob([sampleCSV], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -137,38 +94,87 @@ function App() {
 
   const currentGraph1Data = graph1Data || defaultGraph1Data;
   const currentGraph2Data = graph2Data || defaultGraph2Data;
-  const currentGraph3Data = graph1Data || defaultGraph1Data;
-  const currentGraph4Data = graph2Data || defaultGraph2Data;
 
   const commonLayout = {
     paper_bgcolor: 'transparent',
     plot_bgcolor: 'transparent',
-    font: {
-      family: 'Inter, sans-serif',
-      color: darkMode ? '#fafafa' : '#0a0a0a',
-      size: 11
-    },
+    font: { family: 'Inter, sans-serif', color: darkMode ? '#fafafa' : '#0a0a0a', size: 11 },
     margin: { l: 0, r: 0, t: 30, b: 0 }
   };
+
+  // Combine all points from 3 lines
+  const mergePoints = (data) => ({
+    x: [...data.line1.x, ...data.line2.x, ...data.line3.x],
+    y: [...data.line1.y, ...data.line2.y, ...data.line3.y],
+    z: [...data.line1.z, ...data.line2.z, ...data.line3.z]
+  });
+
+  const mesh1 = mergePoints(currentGraph1Data);
+  const mesh2 = mergePoints(currentGraph2Data);
+
+  // Compute Delaunay triangulation on x-y plane
+  const createMeshTrace = (mesh, color, name) => {
+    const points = mesh.x.map((_, i) => [mesh.x[i], mesh.y[i]]);
+    const delaunay = Delaunator.from(points);
+    const triangles = delaunay.triangles;
+
+    const i = [], j = [], k = [];
+    for (let t = 0; t < triangles.length; t += 3) {
+      i.push(triangles[t]);
+      j.push(triangles[t + 1]);
+      k.push(triangles[t + 2]);
+    }
+
+    return {
+      x: mesh.x,
+      y: mesh.y,
+      z: mesh.z,
+      i,
+      j,
+      k,
+      type: 'mesh3d',
+      opacity: 0.6,
+      color,
+      name
+    };
+  };
+
+  const createTrace = (line, color, name) => ({
+    x: line.x,
+    y: line.y,
+    z: line.z,
+    type: 'scatter3d',
+    mode: 'lines+markers',
+    marker: { size: 6, color },
+    line: { color, width: 4 },
+    name
+  });
+
+  const createLayout = (commonLayout) => ({
+    ...commonLayout,
+    scene: {
+      xaxis: { title: 'X Axis' },
+      yaxis: { title: 'Y Axis' },
+      zaxis: { title: 'Z Axis' },
+      bgcolor: 'transparent',
+      camera: { eye: { x: 1.5, y: 1.5, z: 1.5 } }
+    },
+    height: 300,
+    showlegend: true
+  });
 
   return (
     <div className={`App ${darkMode ? 'dark-mode' : ''}`}>
       <div className="sidebar">
         <div className="logo">
-          <h2>Dashboard</h2>
+          <h2>SpoxePlot</h2>
         </div>
         <nav className="nav-menu">
-          <button 
-            className={`nav-item ${activeView === 'home' ? 'active' : ''}`}
-            onClick={() => setActiveView('home')}
-          >
+          <button className={`nav-item ${activeView === 'home' ? 'active' : ''}`} onClick={() => setActiveView('home')}>
             <span className="nav-icon">🏠</span>
             <span>Home</span>
           </button>
-          <button 
-            className={`nav-item ${activeView === 'settings' ? 'active' : ''}`}
-            onClick={() => setActiveView('settings')}
-          >
+          <button className={`nav-item ${activeView === 'settings' ? 'active' : ''}`} onClick={() => setActiveView('settings')}>
             <span className="nav-icon">⚙️</span>
             <span>Settings</span>
           </button>
@@ -180,301 +186,65 @@ function App() {
           <div className="dashboard">
             <header className="dashboard-header">
               <h1>3D Analytics Dashboard</h1>
-              <p>Upload CSV file with 12 columns of data</p>
+              <p>Upload your CSV files here</p>
             </header>
 
             <div className="csv-upload-section">
               <div className="csv-upload-card">
                 <h3>📊 Upload CSV File</h3>
-                <p className="csv-info">
-                  Format: CSV with 12 columns. First 9 columns for Graph 1 (3 lines × 3 coords), last 3 columns for Graph 2 line 1.
-                </p>
-                <input
-                  type="file"
-                  accept=".csv"
-                  onChange={handleCSVUpload}
-                  className="csv-input"
-                />
-                <button onClick={downloadSampleCSV} className="btn-sample">
-                  Download Sample CSV
-                </button>
+                <input type="file" accept=".csv" onChange={handleCSVUpload} className="csv-input" />
+                <button onClick={downloadSampleCSV} className="btn-sample">Download Sample CSV</button>
               </div>
             </div>
-
             {csvError && <div className="error-message">{csvError}</div>}
 
-            <div className="charts-grid">
+            {/* Line Graphs */}
+            <div className="charts-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
               <div className="chart-card">
-                <h3>Graph 1 - 3D Line Chart</h3>
+                <h3>Graph 1 - 3D Lines</h3>
                 <Plot
                   data={[
-                    {
-                      x: currentGraph1Data.line1.x,
-                      y: currentGraph1Data.line1.y,
-                      z: currentGraph1Data.line1.z,
-                      type: 'scatter3d',
-                      mode: 'lines+markers',
-                      marker: { size: 6, color: '#ef4444' },
-                      line: { color: '#ef4444', width: 4 },
-                      name: 'Line 1'
-                    },
-                    {
-                      x: currentGraph1Data.line2.x,
-                      y: currentGraph1Data.line2.y,
-                      z: currentGraph1Data.line2.z,
-                      type: 'scatter3d',
-                      mode: 'lines+markers',
-                      marker: { size: 6, color: '#10b981' },
-                      line: { color: '#10b981', width: 4 },
-                      name: 'Line 2'
-                    },
-                    {
-                      x: currentGraph1Data.line3.x,
-                      y: currentGraph1Data.line3.y,
-                      z: currentGraph1Data.line3.z,
-                      type: 'scatter3d',
-                      mode: 'lines+markers',
-                      marker: { size: 6, color: '#3b82f6' },
-                      line: { color: '#3b82f6', width: 4 },
-                      name: 'Line 3'
-                    }
+                    createTrace(currentGraph1Data.line1, '#ef4444', 'Line 1'),
+                    createTrace(currentGraph1Data.line2, '#10b981', 'Line 2'),
+                    createTrace(currentGraph1Data.line3, '#3b82f6', 'Line 3')
                   ]}
-                  layout={{
-                    ...commonLayout,
-                    scene: {
-                      xaxis: { title: 'X Axis' },
-                      yaxis: { title: 'Y Axis' },
-                      zaxis: { title: 'Z Axis' },
-                      bgcolor: 'transparent',
-                      camera: { eye: { x: 1.5, y: 1.5, z: 1.5 } }
-                    },
-                    height: 400,
-                    showlegend: true
-                  }}
+                  layout={createLayout(commonLayout)}
                   config={{ displayModeBar: false }}
-                  style={{ width: '100%', height: '100%' }}
                 />
               </div>
 
               <div className="chart-card">
-                <h3>Graph 2 - 3D Line Chart</h3>
+                <h3>Graph 2 - 3D Lines</h3>
                 <Plot
                   data={[
-                    {
-                      x: currentGraph2Data.line1.x,
-                      y: currentGraph2Data.line1.y,
-                      z: currentGraph2Data.line1.z,
-                      type: 'scatter3d',
-                      mode: 'lines+markers',
-                      marker: { size: 6, color: '#f59e0b' },
-                      line: { color: '#f59e0b', width: 4 },
-                      name: 'Line 1'
-                    },
-                    {
-                      x: currentGraph2Data.line2.x,
-                      y: currentGraph2Data.line2.y,
-                      z: currentGraph2Data.line2.z,
-                      type: 'scatter3d',
-                      mode: 'lines+markers',
-                      marker: { size: 6, color: '#8b5cf6' },
-                      line: { color: '#8b5cf6', width: 4 },
-                      name: 'Line 2'
-                    },
-                    {
-                      x: currentGraph2Data.line3.x,
-                      y: currentGraph2Data.line3.y,
-                      z: currentGraph2Data.line3.z,
-                      type: 'scatter3d',
-                      mode: 'lines+markers',
-                      marker: { size: 6, color: '#ec4899' },
-                      line: { color: '#ec4899', width: 4 },
-                      name: 'Line 3'
-                    }
+                    createTrace(currentGraph2Data.line1, '#f59e0b', 'Line 1'),
+                    createTrace(currentGraph2Data.line2, '#8b5cf6', 'Line 2'),
+                    createTrace(currentGraph2Data.line3, '#ec4899', 'Line 3')
                   ]}
-                  layout={{
-                    ...commonLayout,
-                    scene: {
-                      xaxis: { title: 'X Axis' },
-                      yaxis: { title: 'Y Axis' },
-                      zaxis: { title: 'Z Axis' },
-                      bgcolor: 'transparent',
-                      camera: { eye: { x: 1.5, y: 1.5, z: 1.5 } }
-                    },
-                    height: 400,
-                    showlegend: true
-                  }}
+                  layout={createLayout(commonLayout)}
                   config={{ displayModeBar: false }}
-                  style={{ width: '100%', height: '100%' }}
-                />
-              </div>
-
-              <div className="chart-card">
-                <h3>Graph 3 - 3D Plane Chart</h3>
-                <Plot
-                  data={[
-                    {
-                      type: 'surface',
-                      x: currentGraph3Data.line1.x,
-                      y: currentGraph3Data.line1.y,
-                      z: currentGraph3Data.line1.z.map((zVal, i) =>
-                        currentGraph3Data.line2.z.map((_, j) =>
-                          (zVal + currentGraph3Data.line2.z[i] + currentGraph3Data.line3.z[i]) / 3
-                        )
-                      ),
-                      colorscale: 'Viridis',
-                      showscale: false,
-                      opacity: 0.7,
-                      name: 'Plane'
-                    }
-                  ]}
-                  layout={{
-                    ...commonLayout,
-                    scene: {
-                      xaxis: { title: 'X Axis' },
-                      yaxis: { title: 'Y Axis' },
-                      zaxis: { title: 'Z Axis' },
-                      bgcolor: 'transparent',
-                      camera: { eye: { x: 1.5, y: 1.5, z: 1.5 } }
-                    },
-                    height: 400
-                  }}
-                  config={{ displayModeBar: false }}
-                  style={{ width: '100%', height: '100%' }}
-                />
-              </div>
-
-              <div className="chart-card">
-                <h3>Graph 4 - 3D Plane Chart</h3>
-                <Plot
-                  data={[
-                    {
-                      type: 'surface',
-                      x: currentGraph4Data.line1.x,
-                      y: currentGraph4Data.line1.y,
-                      z: currentGraph4Data.line1.z.map((zVal, i) =>
-                        currentGraph4Data.line2.z.map((_, j) =>
-                          (zVal + currentGraph4Data.line2.z[i] + currentGraph4Data.line3.z[i]) / 3
-                        )
-                      ),
-                      colorscale: 'Cividis',
-                      showscale: false,
-                      opacity: 0.7,
-                      name: 'Plane'
-                    }
-                  ]}
-                  layout={{
-                    ...commonLayout,
-                    scene: {
-                      xaxis: { title: 'X Axis' },
-                      yaxis: { title: 'Y Axis' },
-                      zaxis: { title: 'Z Axis' },
-                      bgcolor: 'transparent',
-                      camera: { eye: { x: 1.5, y: 1.5, z: 1.5 } }
-                    },
-                    height: 400
-                  }}
-                  config={{ displayModeBar: false }}
-                  style={{ width: '100%', height: '100%' }}
-                />
-              </div>
-
-              <div className="chart-card">
-                <h3>Graph 5 - Sine Plane</h3>
-                <Plot
-                  data={[
-                    {
-                      type: 'surface',
-                      x: Array.from({ length: 50 }, (_, i) => i / 10), // X values from 0 to 5
-                      y: Array.from({ length: 50 }, (_, i) => i / 10), // Y values from 0 to 5
-                      z: Array.from({ length: 50 }, (_, i) =>
-                        Array.from({ length: 50 }, (_, j) => Math.sin(i / 10) * Math.cos(j / 10))
-                      ), // Z values as sine plane
-                      colorscale: 'Blues',
-                      showscale: false,
-                      opacity: 0.8,
-                      name: 'Sine Plane'
-                    }
-                  ]}
-                  layout={{
-                    ...commonLayout,
-                    scene: {
-                      xaxis: { title: 'X Axis' },
-                      yaxis: { title: 'Y Axis' },
-                      zaxis: { title: 'Z Axis' },
-                      bgcolor: 'transparent',
-                      camera: { eye: { x: 1.5, y: 1.5, z: 1.5 } }
-                    },
-                    height: 400
-                  }}
-                  config={{ displayModeBar: false }}
-                  style={{ width: '100%', height: '100%' }}
                 />
               </div>
             </div>
-          </div>
-        )}
 
-        {activeView === 'settings' && (
-          <div className="settings">
-            <header className="dashboard-header">
-              <h1>Settings</h1>
-              <p>Manage your application preferences</p>
-            </header>
-
-            <div className="settings-content">
-              <div className="settings-section">
-                <h3>General Settings</h3>
-                <div className="setting-item">
-                  <label>Theme</label>
-                  <div className="toggle-switch-container">
-                    <span className={`toggle-label ${!darkMode ? 'active' : ''}`}>Light</span>
-                    <button 
-                      className={`toggle-switch ${darkMode ? 'dark' : 'light'}`}
-                      onClick={() => setDarkMode(!darkMode)}
-                      aria-label="Toggle theme"
-                    >
-                      <span className="toggle-slider"></span>
-                    </button>
-                    <span className={`toggle-label ${darkMode ? 'active' : ''}`}>Dark</span>
-                  </div>
-                </div>
-                <div className="setting-item">
-                  <label>Language</label>
-                  <select>
-                    <option>English</option>
-                    <option>Spanish</option>
-                    <option>French</option>
-                  </select>
-                </div>
+            {/* Mesh Graphs */}
+            <div className="charts-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginTop: '30px' }}>
+              <div className="chart-card">
+                <h3>Graph 1 - 3D Mesh Surface</h3>
+                <Plot
+                  data={[createMeshTrace(mesh1, '#3b82f6', 'Graph 1 Mesh')]}
+                  layout={createLayout(commonLayout)}
+                  config={{ displayModeBar: false }}
+                />
               </div>
 
-              <div className="settings-section">
-                <h3>Notifications</h3>
-                <div className="setting-item">
-                  <label>
-                    <input type="checkbox" defaultChecked />
-                    Email notifications
-                  </label>
-                </div>
-                <div className="setting-item">
-                  <label>
-                    <input type="checkbox" defaultChecked />
-                    Push notifications
-                  </label>
-                </div>
-              </div>
-
-              <div className="settings-section">
-                <h3>Data & Privacy</h3>
-                <div className="setting-item">
-                  <label>
-                    <input type="checkbox" />
-                    Share analytics data
-                  </label>
-                </div>
-                <div className="setting-item">
-                  <button className="btn-primary">Save Settings</button>
-                </div>
+              <div className="chart-card">
+                <h3>Graph 2 - 3D Mesh Surface</h3>
+                <Plot
+                  data={[createMeshTrace(mesh2, '#8b5cf6', 'Graph 2 Mesh')]}
+                  layout={createLayout(commonLayout)}
+                  config={{ displayModeBar: false }}
+                />
               </div>
             </div>
           </div>
